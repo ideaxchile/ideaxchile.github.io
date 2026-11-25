@@ -708,6 +708,7 @@
       '<div class="semana-cab" style="--c:' + h(p.color) + '"><div class="sup">' + (s.materia && s.materia !== p.nombre ? 'Materia ' + s.materia_n + ' · ' + h(s.materia) + ' · ' : '') + 'Semana ' + s.n + '</div><h1>' + h(s.tema) + '</h1>' +
       (s.descripcion ? '<p>' + h(s.descripcion) + '</p>' : '') + (s.entrega ? '<p style="margin-top:8px"><b style="color:#F8B57A">Entrega:</b> ' + h(s.entrega) + '</p>' : '') + '</div>' +
       (d.vistaPrevia && !simulacion ? '<div class="aviso info">Vista previa del docente: así ven esta semana los estudiantes. No se puede escribir.</div>' : '') +
+      (d.habilitada && !simulacion ? '<div class="aviso alerta"><b>Esta semana se habilitó de forma excepcional.</b> Recuerda que los atrasos en las entregas retrasan la apertura de las semanas siguientes: cada semana se abre el lunes posterior al envío de la anterior. Ponte al día cuanto antes.</div>' : '') +
       (!s.materialListo && (!d.vistaPrevia || simulacion) ? '<div class="aviso alerta">El material de esta semana se está terminando de cargar. Te avisaremos apenas esté completo.</div>' : '') +
       htmlRutaSemana(s, d, e, 'ef_ruta_' + (simulacion ? 'vista_' : '') + s.id) +
       '<div class="pestanas">' + pest.map((x, i) => '<button data-pest="' + x[0] + '" class="' + (i === 0 ? 'activo' : '') + '">' + x[1] + '</button>').join('') + '</div>';
@@ -1780,10 +1781,63 @@
     const md = modal('<div class="modal-cab"><h3>' + h(m.estudiante) + '</h3><button class="cerrar" data-cerrar>×</button></div><p style="color:var(--gris)">' + h(m.nombrePrograma) + '</p><form>' +
       '<label class="campo"><span>Estado</span><select name="estado">' + ['Activa', 'Congelada', 'Aprobada', 'Finalizada', 'Retirada', 'No finalizada', 'Anulada'].map(x => '<option' + (x === m.estado ? ' selected' : '') + '>' + x + '</option>').join('') + '</select></label>' +
       '<div class="fila-campos"><label class="campo"><span>Inicio</span><input type="date" name="inicio" value="' + dt(m.inicio) + '"></label><label class="campo"><span>Término</span><input type="date" name="termino" value="' + dt(m.termino) + '"></label></div>' +
-      '<div class="acciones"><button class="btn naranja">Guardar</button><button type="button" class="btn claro" id="btn-cred">Reenviar credenciales</button></div></form>');
+      '<div class="acciones"><button class="btn naranja">Guardar</button><button type="button" class="btn claro" id="btn-cred">Reenviar credenciales</button></div></form>' +
+      '<div class="sem-mat" id="sem-mat"><h4>Semanas</h4><p class="ayuda-sem">Cargando semanas…</p></div>');
     const f = md.el.querySelector('form');
     f.onsubmit = async e => { e.preventDefault(); try { await api('actualizarMatricula', { id: m.id, estado: f.estado.value, inicio: f.inicio.value ? f.inicio.value + 'T12:00:00' : '', termino: f.termino.value ? f.termino.value + 'T23:00:00' : '' }); md.cerrar(); toast('Matrícula actualizada.'); vMatriculas(); } catch (er) { toast(er.message, true); } };
     md.el.querySelector('#btn-cred').onclick = async () => { if (!await confirmar('¿Generar una nueva clave temporal y enviarla a ' + m.correo + '?', 'Enviar')) return; try { await api('reenviarCredenciales', { id: m.usuario_id }); toast('Credenciales enviadas.'); } catch (er) { toast(er.message, true); } };
+    semanasDeMatricula(m, md.el.querySelector('#sem-mat'));
+  }
+
+  /* Semanas de una matrícula en Gestión: estado de cada una y habilitación manual, con su motivo. */
+  async function semanasDeMatricula(m, caja) {
+    const cab = '<h4>Semanas</h4>';
+    let d;
+    try { d = await api('semanasMatricula', { id: m.id }); }
+    catch (er) { caja.innerHTML = cab + '<p class="ayuda-sem">' + h(er.message) + '</p>'; return; }
+    if (!d.semanas.length) { caja.innerHTML = cab + '<p class="ayuda-sem">Este programa agrupa cursos: las semanas se habilitan desde la matrícula de cada curso.</p>'; return; }
+    const corta = iso => new Date(iso).toLocaleDateString('es-CL', { day: 'numeric', month: 'short' });
+    const fila = s => {
+      let der = '', sub = '';
+      if (s.enviada) der = '<span class="etq verde">Enviada ' + corta(s.enviada) + '</span>';
+      else if (s.habilitada) {
+        der = d.puedeHabilitar ? '<button type="button" class="btn texto chico" data-quitar="' + h(s.id) + '">Quitar habilitación</button>' : '<span class="etq azul">Habilitada</span>';
+      } else if (/bloqueada|programada/.test(s.estado)) {
+        der = d.puedeHabilitar ? '<button type="button" class="btn claro chico" data-hab="' + h(s.id) + '">Habilitar</button>' : etqEstado(s.estado);
+      } else der = etqEstado(s.estado);
+      if (s.habilitada) sub = 'Habilitada por ' + h(s.habilitada.nombre) + ' el ' + corta(s.habilitada.fecha) + (s.habilitada.motivo ? ' · ' + h(s.habilitada.motivo) : '');
+      else if (!s.enviada && s.mensaje) sub = h(s.mensaje);
+      return '<div class="sem-fila" data-fila="' + h(s.id) + '"><div><b>' + s.n + ' · ' + h(s.tema) + '</b>' + (sub ? '<small>' + sub + '</small>' : '') + '</div><div class="der">' + der + '</div></div>';
+    };
+    caja.innerHTML = cab + (d.puedeHabilitar ? '<p class="ayuda-sem">«Habilitar» abre la semana desde hoy, aunque no se cumpla la regla de avance. El estudiante recibe un correo con el aviso de que los atrasos retrasan la apertura de las semanas siguientes. Queda registrado quién lo hizo, cuándo y por qué.</p>' : '') +
+      d.semanas.map(fila).join('');
+    caja.querySelectorAll('[data-hab]').forEach(b => b.onclick = () => {
+      const s = d.semanas.find(x => x.id === b.dataset.hab);
+      caja.querySelectorAll('.sem-form').forEach(x => x.remove());
+      const f = document.createElement('div');
+      f.className = 'sem-form';
+      f.innerHTML = '<b>Habilitar la semana ' + s.n + '</b><label class="campo"><span>Motivo (queda en la auditoría)</span><textarea rows="2" maxlength="500" placeholder="Entregó la semana anterior con atraso y pidió seguir con el caso"></textarea></label>' +
+        '<div class="error-sem"></div><div class="acciones"><button type="button" class="btn naranja chico" data-ok>Habilitar semana ' + s.n + '</button><button type="button" class="btn claro chico" data-no>Cancelar</button></div>';
+      caja.querySelector('[data-fila="' + s.id + '"]').after(f);
+      const ta = f.querySelector('textarea'), err = f.querySelector('.error-sem');
+      ta.focus(); ta.oninput = () => { err.textContent = ''; };
+      f.querySelector('[data-no]').onclick = () => f.remove();
+      f.querySelector('[data-ok]').onclick = async ev => {
+        if (!ta.value.trim()) { err.textContent = 'Escribe el motivo antes de habilitar.'; ta.focus(); return; }
+        ev.target.disabled = true;
+        try {
+          const r = await api('habilitarSemana', { id: m.id, semana: s.id, motivo: ta.value.trim() });
+          toast('Semana ' + s.n + ' habilitada.' + (r.avisado ? ' Se avisó al estudiante por correo.' : ' No se pudo enviar el correo: avísale por Mensajes.'), !r.avisado);
+          semanasDeMatricula(m, caja);
+        } catch (er) { ev.target.disabled = false; err.textContent = er.message; }
+      };
+    });
+    caja.querySelectorAll('[data-quitar]').forEach(b => b.onclick = async () => {
+      const s = d.semanas.find(x => x.id === b.dataset.quitar);
+      if (!await confirmar('¿Quitar la habilitación de la semana ' + s.n + '? Volverá a abrirse según la regla de avance.', 'Quitar')) return;
+      try { await api('quitarHabilitacion', { id: m.id, semana: s.id }); toast('Habilitación quitada.'); semanasDeMatricula(m, caja); }
+      catch (er) { toast(er.message, true); }
+    });
   }
 
   /* =================== CERTIFICADO DE EXPERIENCIA =================== */

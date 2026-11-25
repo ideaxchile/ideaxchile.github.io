@@ -523,3 +523,15 @@ table.rubrica{width:100%;border-collapse:separate;border-spacing:0;font-size:13p
 .am-pie{display:flex;flex-direction:column;gap:6px;margin-top:6px;padding:12px 14px;background:var(--papel);border-radius:10px;font-size:13px;color:var(--gris)}
 @media (max-width:900px){.am-tiles{grid-template-columns:1fr 1fr}}
 @media (max-width:560px){.am-tiles,.am-dos{grid-template-columns:1fr}.am-paso{grid-template-columns:28px 1fr;gap:10px}.am-cuerpo{padding:4px 12px 14px}}
+/* Gestión · semanas de una matrícula (habilitación manual) */
+.sem-mat{border-top:1px solid var(--linea);margin-top:18px;padding-top:14px}
+.sem-mat h4{margin:0 0 4px;font-size:15px}
+.sem-mat .ayuda-sem{margin:0 0 10px;font-size:13px;color:var(--gris)}
+.sem-fila{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:9px 0;border-bottom:1px solid var(--linea);font-size:14px}
+.sem-fila:last-child{border-bottom:0}
+.sem-fila small{display:block;color:var(--gris);font-size:12px;margin-top:2px}
+.sem-fila .der{flex-shrink:0}
+.sem-form{background:var(--papel);border-radius:8px;padding:12px 14px;margin:4px 0 8px;font-size:13px}
+.sem-form .campo{margin:8px 0}
+.sem-form .error-sem{color:#B42318;font-size:13px;min-height:0}
+.sem-form .error-sem:empty{display:none}
