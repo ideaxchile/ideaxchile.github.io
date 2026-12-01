@@ -161,6 +161,9 @@
     [/^#\/solicitudes-gestion$/, vSolicitudesGestion, 'gestion'],
     [/^#\/programas$/, vContenidos, 'gestion'],
     [/^#\/crm$/, vCrm, 'gestion'],
+    [/^#\/noticias$/, vMisNoticias, null],
+    [/^#\/noticia\/([\w-]+)$/, vEditarNoticia, null],
+    [/^#\/noticias-gestion$/, vNoticiasGestion, 'gestion'],
     [/^#\/ev$/, vVistaProgramas, 'vista'],
     [/^#\/ev\/([\w-]+)$/, vVistaCurso, 'vista'],
     [/^#\/ev\/([\w-]+)\/([\w-]+)$/, vVistaSemana, 'vista'],
@@ -209,19 +212,20 @@
   function navDe(amb) {
     if (amb === 'estudiante') return [['#/inicio', 'Inicio'], ['#/notas', 'Notas'], ['#/mensajes', 'Mensajes', 'msj'], ['#/documentos', 'Documentos'], ['#/solicitudes', 'Solicitudes']];
     if (amb === 'vista') return [['#/ev', 'Programas'], ['#/ev-notas', 'Notas'], ['#/ev-mensajes', 'Mensajes'], ['#/ev-documentos', 'Documentos'], ['#/ev-solicitudes', 'Solicitudes']];
-    if (amb === 'docente') return [['#/bandeja', 'Bandeja'], ['#/libro', 'Libro de notas'], ['#/contenidos', 'Contenidos'], ['#/encuestas', 'Encuestas'], ['#/mensajes', 'Mensajes'], ['#/experiencia', 'Mi experiencia']];
+    if (amb === 'docente') return [['#/bandeja', 'Bandeja'], ['#/libro', 'Libro de notas'], ['#/contenidos', 'Contenidos'], ['#/encuestas', 'Encuestas'], ['#/mensajes', 'Mensajes'], ['#/noticias', 'Noticias'], ['#/experiencia', 'Mi experiencia']];
     const n = [['#/gestion', 'Resumen']];
     if (tiene('gestion_administrativa')) n.push(['#/matriculas', 'Matrículas'], ['#/cuentas', 'Cuentas']);
     if (tiene('gestion_administrativa') || tiene('certificados')) n.push(['#/solicitudes-gestion', 'Solicitudes']);
     if (tiene('gestion_academica')) n.push(['#/programas', 'Programas'], ['#/encuestas', 'Encuestas']);
     if (tiene('crm')) n.push(['#/crm', 'CRM']);
+    if (tiene('publicar_noticias')) n.push(['#/noticias-gestion', 'Noticias']);
     n.push(['#/mensajes', 'Mensajes']);
     return n;
   }
 
   function pintarMarco(hash) {
     const u = S.usuario, ambs = ambientesDe(u);
-    const nav = navDe(S.ambiente).map(n => '<a href="' + n[0] + '"' + ((hash.indexOf(n[0]) === 0 && !(n[0] === '#/ev' && /^#\/ev-/.test(hash))) || (n[0] === '#/inicio' && /^#\/(curso|semana|encuesta\/)/.test(hash)) || (n[0] === '#/ev' && /^#\/ev(\/|$)/.test(hash)) || (n[0] === '#/ev-mensajes' && /^#\/ev-hilo/.test(hash)) || (n[0] === '#/bandeja' && /^#\/corregir/.test(hash)) || (n[0] === '#/contenidos' && /^#\/(programa|editar)\//.test(hash) && S.ambiente === 'docente') || (n[0] === '#/programas' && /^#\/(programa|editar)\//.test(hash)) || (n[0] === '#/mensajes' && /^#\/hilo/.test(hash)) ? ' class="activo"' : '') + '>' + h(n[1]) + (n[2] ? '<span class="burbuja oculto" id="burbuja-msj"></span>' : '') + '</a>').join('');
+    const nav = navDe(S.ambiente).map(n => '<a href="' + n[0] + '"' + ((hash.indexOf(n[0]) === 0 && !(n[0] === '#/ev' && /^#\/ev-/.test(hash))) || (n[0] === '#/inicio' && /^#\/(curso|semana|encuesta\/)/.test(hash)) || (n[0] === '#/ev' && /^#\/ev(\/|$)/.test(hash)) || (n[0] === '#/ev-mensajes' && /^#\/ev-hilo/.test(hash)) || (n[0] === '#/bandeja' && /^#\/corregir/.test(hash)) || (n[0] === '#/contenidos' && /^#\/(programa|editar)\//.test(hash) && S.ambiente === 'docente') || (n[0] === '#/programas' && /^#\/(programa|editar)\//.test(hash)) || (n[0] === '#/mensajes' && /^#\/hilo/.test(hash)) || (n[0] === '#/noticias' && /^#\/noticia\//.test(hash) && S.ambiente === 'docente') || (n[0] === '#/noticias-gestion' && /^#\/noticia\//.test(hash) && S.ambiente === 'gestion') ? ' class="activo"' : '') + '>' + h(n[1]) + (n[2] ? '<span class="burbuja oculto" id="burbuja-msj"></span>' : '') + '</a>').join('');
     app.innerHTML = '<header class="barra no-imprimir"><a class="marca" href="' + INICIO[S.ambiente] + '"><img src="../img/logo-ideax-blanco.png" alt=""><span>IDEA<i>X</i></span><small>eFACULTAD</small></a>' +
       '<nav class="nav" aria-label="Secciones">' + nav + '</nav><span class="espacio"></span>' +
       (ambs.length > 1 ? '<div class="ambientes" role="tablist">' + ambs.map(a => '<button data-amb="' + a[0] + '" class="' + (a[0] === S.ambiente ? 'activo' : '') + '"' + (a[0] === 'vista' ? ' title="Ver como estudiante">👁<span class="amb-largo"> Ver como estudiante</span>' : '>' + a[1]) + '</button>').join('') + '</div>' : '') +
@@ -2019,6 +2023,163 @@
         'Primera actividad': p.primera ? new Date(p.primera) : '', 'Última actividad': p.ultima ? new Date(p.ultima) : '' }))), 'Personas');
       XLSX.writeFile(lb, 'CRM IDEAX ' + new Date().toISOString().slice(0, 10) + '.xlsx');
     };
+  }
+
+  /* =================== noticias del sitio =================== */
+  const NT_ESTADO = { 'Borrador': '', 'En revisión': 'naranja', 'Con observaciones': 'amarillo', 'Publicada': 'verde', 'Retirada': 'rojo' };
+  const etqNoticia = e => '<span class="etq ' + (NT_ESTADO[e] || '') + '">' + h(e) + '</span>';
+  function cuerpoNoticiaHtml(texto) {
+    const linea = s => h(s).replace(/(https?:\/\/[^\s<]+[^\s<.,;:)])/g, '<a href="$1" target="_blank" rel="noopener">$1</a>').replace(/\*\*([^*]+)\*\*/g, '<b>$1</b>');
+    return String(texto || '').replace(/\r/g, '').split(/\n\s*\n/).map(b => b.trim()).filter(Boolean)
+      .map(b => /^##\s+/.test(b) ? '<h2>' + linea(b.replace(/^##\s+/, '')) + '</h2>' : '<p>' + b.split('\n').map(linea).join('<br>') + '</p>').join('');
+  }
+  function vistaPreviaNoticia(n) {
+    const lect = Math.max(1, Math.round(String(n.cuerpo || '').trim().split(/\s+/).filter(Boolean).length / 200));
+    modal('<div class="modal-cab"><h3 style="margin:0">Vista previa</h3><button class="cerrar" data-cerrar>×</button></div><article class="nt-prev">' +
+      '<span class="nt-cat">' + h(n.tipoTxt || '') + '</span><h1>' + h(n.titulo || 'Sin título') + '</h1><p class="nt-entrada">' + h(n.bajada || '') + '</p>' +
+      '<div class="nt-firma">' + avatar(n.autor, n.autorFoto) + '<span><b>' + h(n.autor || '') + '</b><br>' + fecha(n.publicada || new Date().toISOString(), true) + ' · ' + lect + ' min de lectura</span></div>' +
+      (n.foto ? '<img class="nt-img" src="' + h(n.foto) + '" alt="" referrerpolicy="no-referrer">' + (n.fotoPie ? '<small class="nt-pie">' + h(n.fotoPie) + '</small>' : '') : '<div class="aviso info">Falta la foto principal.</div>') +
+      '<div class="nt-texto">' + cuerpoNoticiaHtml(n.cuerpo) + '</div>' +
+      (n.docNombre ? '<div class="nt-caja"><b>Documento completo (PDF)</b><span>' + h(n.docNombre) + '</span></div>' : '') +
+      (n.enlace ? '<div class="nt-caja"><b>' + h(n.enlaceTexto || 'Enlace relacionado') + '</b><span>' + h(n.enlace) + '</span></div>' : '') +
+      (n.autorBio ? '<div class="nt-bio">' + avatar(n.autor, n.autorFoto) + '<div><b>' + h(n.autor) + '</b><p>' + h(n.autorBio) + '</p></div></div>' : '') +
+      '</article>', 'ancho');
+  }
+
+  async function vMisNoticias() {
+    const d = await api('misNoticias');
+    const filas = d.lista.map(n => '<tr class="clic" data-id="' + h(n.id) + '"><td><b>' + h(n.titulo || 'Sin título') + '</b><br><small>' + h(n.tipoTxt) + '</small></td><td>' + etqNoticia(n.estado) +
+      (n.estado === 'Con observaciones' ? '<br><small>Revisa las observaciones</small>' : '') + '</td><td>' + fecha(n.actualizado) + '</td><td>' + (n.url ? '<a href="' + h(n.url) + '" target="_blank" rel="noopener" onclick="event.stopPropagation()">Ver en el sitio</a>' : '') + '</td></tr>').join('');
+    vista('<div class="encabezado-vista"><div><h1>Noticias</h1><p>Escribe artículos, columnas, investigaciones y actividades para www.ideax.cl/noticias. ' +
+      (d.puedePublicar ? 'Tus publicaciones salen al sitio cuando las publicas desde Gestión.' : 'Cada publicación pasa por la revisión de la Dirección antes de salir al sitio.') + '</p></div>' +
+      '<a class="btn naranja" href="#/noticia/nueva">Nueva publicación</a></div>' +
+      '<section class="tarjeta">' + (d.lista.length ? '<div class="tabla-cont"><table class="tabla"><thead><tr><th>Publicación</th><th>Estado</th><th>Última modificación</th><th></th></tr></thead><tbody>' + filas + '</tbody></table></div>'
+        : vacio('Aún no tienes publicaciones', 'Usa «Nueva publicación» para escribir la primera.')) + '</section>');
+    $$('tr.clic[data-id]').forEach(tr => tr.onclick = () => irA('#/noticia/' + tr.dataset.id));
+  }
+
+  async function vEditarNoticia(id) {
+    const nueva = id === 'nueva';
+    const [d, n0] = await Promise.all([api('misNoticias'), nueva ? Promise.resolve(null) : api('noticia', { id })]);
+    const n = n0 || { tipo: d.tipos[0].cod, estado: 'Borrador', autorBio: d.bio, esMia: true };
+    const admin = d.puedePublicar;
+    const editable = admin || /^(Borrador|Con observaciones)$/.test(n.estado);
+    const volver = S.ambiente === 'gestion' ? '#/noticias-gestion' : '#/noticias';
+    const dis = editable ? '' : ' disabled';
+    const tipos = d.tipos.map(t => '<option value="' + t.cod + '"' + (t.cod === n.tipo ? ' selected' : '') + '>' + h(t.nombre) + '</option>').join('');
+    vista('<p style="margin:0 0 6px"><a href="' + volver + '">← Volver a Noticias</a></p>' +
+      '<div class="encabezado-vista"><div><h1>' + (nueva ? 'Nueva publicación' : 'Editar publicación') + '</h1></div>' + (nueva ? '' : etqNoticia(n.estado)) + '</div>' +
+      (n.estado === 'Con observaciones' && n.observacion ? '<div class="aviso info" style="margin-bottom:16px"><b>Observaciones de la Dirección:</b><br>' + h(n.observacion).replace(/\n/g, '<br>') + '</div>' : '') +
+      (!editable ? '<div class="aviso info" style="margin-bottom:16px">Esta publicación está ' + h(n.estado.toLowerCase()) + '. Si necesitas cambiarla, escríbenos desde Mensajes.</div>' : '') +
+      '<div class="nt-editor"><form class="tarjeta" id="f-nt" autocomplete="off">' +
+      '<div class="fila-campos"><label class="campo"><span>Tipo</span><select name="tipo"' + dis + '>' + tipos + '</select></label>' +
+      (admin ? '<label class="campo"><span>Firma</span><input type="text" name="autorNombre" value="' + h(n.firma || '') + '" placeholder="Vacío: el nombre del autor. Ej.: Equipo IDEAX"' + dis + '></label>' : '') + '</div>' +
+      '<label class="campo"><span>Título</span><input type="text" name="titulo" maxlength="160" value="' + h(n.titulo || '') + '" required' + dis + '></label>' +
+      '<label class="campo"><span>Bajada</span><textarea name="bajada" rows="2" maxlength="300"' + dis + '>' + h(n.bajada || '') + '</textarea><small>Una o dos líneas. Aparece en la tarjeta, bajo el título y al compartir en redes.</small></label>' +
+      '<label class="campo"><span>Texto</span><textarea name="cuerpo" rows="16"' + dis + '>' + h(n.cuerpo || '') + '</textarea><small>Separa los párrafos con una línea en blanco. Para un subtítulo, empieza la línea con ##. Para destacar, escribe **así**. Las direcciones web quedan como enlace.</small> <small id="nt-cuenta"></small></label>' +
+      '<div class="fila-campos"><div class="campo"><span class="lbl">Foto principal</span><label class="nt-subir' + (editable ? '' : ' off') + '" id="nt-foto">' + (n.foto ? '<img src="' + h(n.foto) + '" alt="" referrerpolicy="no-referrer">' : '<em>Subir imagen (JPG o PNG), idealmente horizontal</em>') + '<input type="file" accept="image/jpeg,image/png,image/webp" hidden' + dis + '></label>' +
+      '<input type="text" name="fotoPie" value="' + h(n.fotoPie || '') + '" placeholder="Pie de foto y crédito (opcional)" style="margin-top:8px"' + dis + '></div>' +
+      '<div class="campo"><span class="lbl">Documento PDF (opcional)</span><label class="nt-subir' + (editable ? '' : ' off') + '" id="nt-doc"><em>' + (n.docNombre ? '<b>' + h(n.docNombre) + '</b><br>Subir otro PDF' : 'Subir PDF, hasta 10 MB') + '</em><input type="file" accept="application/pdf" hidden' + dis + '></label>' +
+      (n.docNombre && editable ? '<button type="button" class="btn texto chico" id="nt-quitar-doc">Quitar el PDF</button>' : '') +
+      '<input type="url" name="enlace" value="' + h(n.enlace || '') + '" placeholder="Enlace (Zenodo, revista, video), opcional" style="margin-top:8px"' + dis + '>' +
+      '<input type="text" name="enlaceTexto" value="' + h(n.enlaceTexto || '') + '" placeholder="Texto del enlace. Ej.: Leer el preprint en Zenodo" style="margin-top:8px"' + dis + '></div></div>' +
+      '<label class="campo"><span>Tu presentación</span><textarea name="bio" rows="2" maxlength="400"' + dis + '>' + h(n.autorBio || '') + '</textarea><small>Dos líneas sobre ti; aparecen al final de la publicación. Se recuerda para la próxima.</small></label>' +
+      (editable ? '<div class="acciones"><button type="submit" class="btn claro">Guardar borrador</button><button type="button" class="btn claro" id="nt-prev">Vista previa</button>' +
+        (admin ? '<button type="button" class="btn naranja" id="nt-pub">' + (n.estado === 'Publicada' ? 'Guardar y actualizar en el sitio' : 'Publicar en el sitio') + '</button>'
+          : '<button type="button" class="btn naranja" id="nt-env">Enviar a revisión</button>') + '</div>' : '<div class="acciones"><button type="button" class="btn claro" id="nt-prev">Vista previa</button></div>') +
+      '</form><aside><div class="tarjeta" style="background:#FFF7EE"><b>Cómo se publica</b><p style="font-size:13px;color:var(--gris);margin:6px 0 0">' +
+      (admin ? 'Al publicar se crea la página de la noticia en www.ideax.cl/noticias, con su foto y su documento, y aparece en la portada del sitio. Si editas una noticia ya publicada, el sitio se actualiza al guardar.'
+        : 'Al enviarla, la publicación llega a la Dirección. Cuando se aprueba aparece en www.ideax.cl/noticias con tu nombre y te avisamos por correo con el enlace para compartir. Si hay que ajustar algo, te llega la observación.') + '</p></div>' +
+      '<div class="tarjeta"><b>Antes de enviar</b><ul style="font-size:13px;color:var(--gris);padding-left:18px;margin:6px 0 0"><li>Título claro, de una línea o dos.</li><li>Foto propia o con derechos de uso, mejor horizontal.</li><li>Al menos un par de párrafos.</li><li>Si citas datos, indica la fuente.</li></ul></div>' +
+      (n.url ? '<div class="tarjeta"><b>En el sitio</b><p style="margin:6px 0 0"><a href="' + h(n.url) + '" target="_blank" rel="noopener">' + h(n.url.replace('https://', '')) + '</a></p></div>' : '') + '</aside></div>');
+    const f = $('#f-nt');
+    let idActual = nueva ? '' : id;
+    const cuenta = () => { const w = f.cuerpo.value.trim().split(/\s+/).filter(Boolean).length; $('#nt-cuenta').textContent = w + ' palabras · ' + Math.max(1, Math.round(w / 200)) + ' min de lectura'; };
+    f.cuerpo.addEventListener('input', cuenta); cuenta();
+    const datos = () => ({ id: idActual, tipo: f.tipo.value, titulo: f.titulo.value, bajada: f.bajada.value, cuerpo: f.cuerpo.value, bio: f.bio.value,
+      fotoPie: f.fotoPie.value, enlace: f.enlace.value, enlaceTexto: f.enlaceTexto.value, autorNombre: f.autorNombre ? f.autorNombre.value : undefined });
+    const guardar = async silencio => {
+      if (!f.titulo.value.trim()) throw new Error('Escribe al menos el título.');
+      const r = await api('guardarNoticia', datos());
+      if (!idActual) { idActual = r.id; history.replaceState(null, '', '#/noticia/' + r.id); }
+      if (!silencio) toast(r.aviso || 'Guardado.');
+      return r;
+    };
+    $('#nt-prev').onclick = async () => {
+      const t = d.tipos.find(x => x.cod === f.tipo.value) || {};
+      const fotoImg = $('#nt-foto img');
+      vistaPreviaNoticia(Object.assign({}, n, datos(), { tipoTxt: { articulo: 'Artículo', investigacion: 'Investigación', actividad: 'Actividad docente', institucional: 'IDEAX' }[f.tipo.value] || t.nombre,
+        autor: (f.autorNombre && f.autorNombre.value) || n.autor || S.usuario.nombre, autorFoto: n.autorFoto || S.usuario.foto, autorBio: f.bio.value, foto: fotoImg ? fotoImg.src : '' }));
+    };
+    if (!editable) return;
+    f.onsubmit = async ev => { ev.preventDefault(); try { await guardar(); } catch (er) { toast(er.message, true); } };
+    $('#nt-foto input').onchange = async ev => {
+      const file = ev.target.files[0]; if (!file) return;
+      const caja = $('#nt-foto'); caja.classList.add('cargando-caja');
+      try {
+        if (!idActual) await guardar(true);
+        const datosImg = await reducirImagen(await leerArchivo(file), 1600, false);
+        const r = await api('subirFotoNoticia', { id: idActual, tipo: 'image/jpeg', datos: datosImg });
+        caja.innerHTML = '<img src="' + h(datosImg) + '" alt="">'; caja.appendChild(ev.target); n.foto = r.foto; toast('Foto cargada.');
+      } catch (er) { toast(er.message, true); }
+      caja.classList.remove('cargando-caja');
+    };
+    $('#nt-doc input').onchange = async ev => {
+      const file = ev.target.files[0]; if (!file) return;
+      if (file.size > 10 * 1024 * 1024) { toast('El PDF supera los 10 MB.', true); return; }
+      const caja = $('#nt-doc'); caja.classList.add('cargando-caja');
+      try {
+        if (!idActual) await guardar(true);
+        await api('subirDocNoticia', { id: idActual, tipo: 'application/pdf', nombre: file.name, datos: await leerArchivo(file) });
+        toast('PDF cargado.'); await guardar(true); vEditarNoticia(idActual);
+      } catch (er) { toast(er.message, true); caja.classList.remove('cargando-caja'); }
+    };
+    if ($('#nt-quitar-doc')) $('#nt-quitar-doc').onclick = async () => { try { await guardar(true); await api('quitarDocNoticia', { id: idActual }); vEditarNoticia(idActual); } catch (er) { toast(er.message, true); } };
+    if ($('#nt-env')) $('#nt-env').onclick = async ev => {
+      const b = ev.target;
+      if (!await confirmar('¿Enviar la publicación a revisión? Mientras se revisa no podrás editarla.', 'Enviar')) return;
+      b.disabled = true;
+      try { await guardar(true); await api('enviarNoticia', { id: idActual }); toast('Enviada. Te avisaremos por correo cuando se publique.'); irA('#/noticias'); }
+      catch (er) { toast(er.message, true); b.disabled = false; }
+    };
+    if ($('#nt-pub')) $('#nt-pub').onclick = async ev => {
+      const b = ev.target; b.disabled = true; const txt = b.textContent; b.textContent = 'Publicando…';
+      try {
+        await guardar(true);
+        if (n.estado !== 'Publicada') { const r = await api('resolverNoticia', { id: idActual, que: 'publicar' }); toast('Publicada. Estará en el sitio en uno o dos minutos.'); if (r.url) window.open(r.url, '_blank'); }
+        else toast('Guardado y actualizado en el sitio.');
+        vEditarNoticia(idActual);
+      } catch (er) { toast(er.message, true); b.disabled = false; b.textContent = txt; }
+    };
+  }
+
+  async function vNoticiasGestion() {
+    const d = await api('noticiasGestion');
+    const pend = d.lista.filter(n => n.estado === 'En revisión').length;
+    const acciones = n => {
+      const b = ['<button class="btn claro chico" data-ver="' + h(n.id) + '">Ver</button>', '<a class="btn claro chico" href="#/noticia/' + h(n.id) + '">Editar</a>'];
+      if (n.estado === 'En revisión' || n.estado === 'Con observaciones') b.push('<button class="btn claro chico" data-obs="' + h(n.id) + '">Pedir ajuste</button>', '<button class="btn verde chico" data-pub="' + h(n.id) + '">Publicar</button>');
+      if (n.estado === 'Retirada') b.push('<button class="btn verde chico" data-pub="' + h(n.id) + '">Volver a publicar</button>');
+      if (n.estado === 'Publicada') b.push('<button class="btn claro chico" data-dest="' + h(n.id) + '">' + (n.destacada ? 'Quitar destacado' : 'Destacar') + '</button>', '<button class="btn texto chico" data-ret="' + h(n.id) + '">Retirar</button>');
+      return '<div class="acciones">' + b.join('') + '</div>';
+    };
+    vista('<div class="encabezado-vista"><div><h1>Noticias del sitio</h1><p>' + (pend ? '<b>' + pend + (pend === 1 ? ' publicación espera' : ' publicaciones esperan') + ' tu revisión.</b> ' : '') +
+      'Lo que publicas aparece en www.ideax.cl/noticias y en la portada. La destacada va primero en la página de noticias.</p></div><a class="btn naranja" href="#/noticia/nueva">Nueva publicación</a></div>' +
+      (d.github ? '' : '<div class="aviso error" style="margin-bottom:16px">Falta la llave de GitHub (GITHUB_TOKEN) en las propiedades del proyecto: sin ella no se puede publicar en el sitio.</div>') +
+      '<section class="tarjeta">' + (d.lista.length ? '<div class="tabla-cont"><table class="tabla"><thead><tr><th>Publicación</th><th>Autor</th><th>Estado</th><th>Fecha</th><th></th></tr></thead><tbody>' +
+        d.lista.map(n => '<tr><td><b>' + h(n.titulo || 'Sin título') + '</b>' + (n.destacada ? ' <span class="etq azul">Destacada</span>' : '') + '<br><small>' + h(n.tipoTxt) + (n.url ? ' · <a href="' + h(n.url) + '" target="_blank" rel="noopener">ver en el sitio</a>' : '') + '</small></td>' +
+          '<td>' + h(n.autor) + '</td><td>' + etqNoticia(n.estado) + '</td><td>' + fecha(n.publicada || n.enviada || n.actualizado) + '</td><td>' + acciones(n) + '</td></tr>').join('') + '</tbody></table></div>'
+        : vacio('Aún no hay publicaciones', 'Cuando un docente envíe una publicación aparecerá aquí para tu revisión.')) + '</section>');
+    const hacer = async (b, datos, ok) => { b.disabled = true; try { const r = await api('resolverNoticia', datos); toast(ok); vNoticiasGestion(); return r; } catch (er) { toast(er.message, true); b.disabled = false; } };
+    $$('[data-ver]').forEach(b => b.onclick = async () => { try { vistaPreviaNoticia(await api('noticia', { id: b.dataset.ver })); } catch (er) { toast(er.message, true); } });
+    $$('[data-pub]').forEach(b => b.onclick = async () => { if (await confirmar('¿Publicar en www.ideax.cl/noticias? Se avisa por correo al autor.', 'Publicar')) { b.textContent = 'Publicando…'; hacer(b, { id: b.dataset.pub, que: 'publicar' }, 'Publicada. Estará en el sitio en uno o dos minutos.'); } });
+    $$('[data-dest]').forEach(b => b.onclick = () => hacer(b, { id: b.dataset.dest, que: 'destacar' }, 'Listo.'));
+    $$('[data-ret]').forEach(b => b.onclick = async () => { if (await confirmar('¿Retirar la noticia del sitio? Su página deja de existir.', 'Retirar')) hacer(b, { id: b.dataset.ret, que: 'retirar' }, 'Retirada del sitio.'); });
+    $$('[data-obs]').forEach(b => b.onclick = () => {
+      const m = modal('<div class="modal-cab"><h3 style="margin:0">Pedir un ajuste</h3><button class="cerrar" data-cerrar>×</button></div><form><label class="campo"><span>Qué hay que ajustar</span><textarea name="obs" rows="5" required></textarea><small>Le llega al autor por correo y la ve al abrir la publicación.</small></label>' +
+        '<div class="acciones" style="justify-content:flex-end"><button type="button" class="btn claro" data-cerrar>Cancelar</button><button class="btn naranja">Enviar observación</button></div></form>');
+      m.el.querySelector('form').onsubmit = async ev => { ev.preventDefault(); const t = ev.target.obs.value; m.cerrar(); hacer(b, { id: b.dataset.obs, que: 'observar', observacion: t }, 'Observación enviada al autor.'); };
+    });
   }
 
   /* =================== arranque =================== */
