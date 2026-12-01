@@ -908,3 +908,26 @@ details.dip-valor summary::after{width:22px;height:22px}
 .franja-becas span{color:rgba(255,255,255,.8)}
 @media (max-width:1050px){.vitrina-grilla{grid-template-columns:repeat(2,minmax(0,1fr))}.vg-grilla{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media (max-width:640px){.vitrina-grilla,.vg-grilla{grid-template-columns:1fr}}
+
+/* ===== Diplomado en vivo destacado (programas) y precio de lanzamiento ===== */
+.dl-destacado{display:grid;grid-template-columns:1.05fr 1fr;background:#fff;border-radius:14px;overflow:hidden;box-shadow:var(--sombra);margin-top:36px}
+.dl-foto{position:relative;min-height:340px;background:var(--noche) url('../img/prog-logistica.jpg') 25% 35%/cover}
+.dl-foto .dl-nuevo{position:absolute;top:18px;left:18px;background:var(--naranja);color:#fff;font-size:.78rem;font-weight:600;letter-spacing:.06em;text-transform:uppercase;padding:6px 12px;border-radius:20px}
+.dl-cuerpo{padding:30px 32px;display:flex;flex-direction:column;gap:12px}
+.dl-cuerpo h3{font-size:1.5rem;line-height:1.2;color:var(--noche)}
+.dl-cuerpo>p{color:var(--gris)}
+.dl-datos{display:grid;grid-template-columns:repeat(2,1fr);gap:8px 16px;font-size:.88rem;color:var(--gris)}
+.dl-datos b{display:block;color:var(--noche);font-size:.95rem}
+.dl-precio{display:flex;align-items:baseline;flex-wrap:wrap;gap:4px 12px;background:var(--papel);border-radius:10px;padding:12px 14px}
+.dl-precio s{color:#8A94A3;font-weight:500}
+.dl-precio b{font-size:1.6rem;color:var(--noche)}
+.dl-precio span{font-size:.82rem;color:var(--gris);flex-basis:100%}
+.dl-acciones{display:flex;flex-wrap:wrap;gap:10px;margin-top:4px}
+.dl-cuerpo .conv-estado{align-self:flex-start}
+@media (max-width:900px){.dl-destacado{grid-template-columns:1fr}.dl-foto{min-height:220px}.dl-cuerpo{padding:22px 20px}}
+.sim-lanz .lanz-sello{display:inline-block;background:var(--naranja);color:#fff;font-size:.74rem;font-weight:600;letter-spacing:.04em;text-transform:uppercase;padding:4px 10px;border-radius:20px}
+.sim-lanz .lanz-valor{margin:10px 0 2px}
+.sim-lanz .lanz-valor s{color:#8A94A3;margin-right:6px}
+.sim-lanz .lanz-valor b{font-size:1.5rem;color:var(--noche)}
+.sim-lanz .lanz-cuotas{color:var(--gris);margin:0 0 6px}
+

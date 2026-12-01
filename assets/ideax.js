@@ -37,7 +37,23 @@ const CONFIG = {
   inscripcionURL: "https://script.google.com/macros/s/AKfycbyhMvyQAi7qwIBpXZiUrUv5HE4miSm-pAxajWbPNO7UQUJ_lEAumtaZSSEUEURCT9QJ/exec"
 };
 
+/* Precios de lanzamiento (deben coincidir con LANZAMIENTOS de Inscripciones.gs): porcentaje y último día inclusive */
+const LANZAMIENTOS = { dl:{ pct:50, hasta:"2027-01-15", hastaTxt:"15 de enero" } };
+function lanzamientoDe(cod){
+  const l = LANZAMIENTOS[cod]; if(!l) return null;
+  const p = l.hasta.split("-").map(Number), fin = new Date(p[0], p[1]-1, p[2], 23, 59, 59);
+  return new Date() <= fin ? l : null;
+}
+
 const PROGRAMAS = {
+  dl:{ color:"#14947F", foto:RAIZ+"img/prog-logistica.jpg", etiqueta:"Diplomado en vivo de 12 semanas",
+    titulo:"Diplomado en Dirección Logística y Toma de Decisiones",
+    bajada:"Prepárate para asumir jefaturas y gerencias entrenando tus decisiones en un simulador logístico. Durante diez períodos tu equipo dirige la logística de una gran empresa de retail en el simulador CTRL ENTROPICO.",
+    datos:[["12 semanas","Del 2 de marzo al 18 de mayo de 2027"],["Martes en vivo","De 20:00 a 22:30, todas las sesiones grabadas"],["120 horas","42 decisiones en 10 períodos, con certificado verificable"]],
+    dirigido:"Jefes y supervisores de bodega, centro de distribución, inventario o transporte; analistas de abastecimiento y planificación que aspiran a liderar un área; ingenieros y profesionales de operaciones que quieren mirar la cadena completa, y emprendedores de distribución y comercio.",
+    logros:["Diagnosticar una operación logística con indicadores de costo, servicio y productividad","Decidir inventario, abastecimiento, almacenamiento y transporte como un sistema","Dimensionar un centro de distribución: layout, maquinaria y dotación","Evaluar inversiones logísticas con VAN, TIR y payback, y defenderlas","Liderar un equipo que decide bajo presión, con plazos y resultados medibles","Comunicar decisiones y resultados ante una gerencia general o un directorio"],
+    semanas:[["Inducción: la empresa y el mercado","El simulador, la industria del retail y el caso base: organigrama y dotación."],["Inducción: diagnóstico de la operación","Productividades, costos e indicadores. Período de prueba."],["Período 1 · Inventario y reposición","Stock de seguridad, frecuencia y cobertura."],["Período 2 · Abastecimiento y proveedores","Proveedor, negociación y calidad."],["Período 3 · Capacidad y layout del CD","Capacidad, ubicación y diseño del centro de distribución."],["Período 4 · Maquinaria, dotación y productividad","Equipos, turnos, picking y packing."],["Período 5 · Transporte: flota y rutas","Flota propia o tercerizada, rutas y despacho."],["Período 6 · Nivel de servicio y temporada alta","Fill rate, devoluciones y cross-docking."],["Período 7 · Tecnología: WMS, TMS y RFID","Primer business case de inversión."],["Período 8 · Automatización del CD","AS/RS, sorters y automatización, con VAN y TIR."],["Período 9 · Riesgo, cadena de frío y sustentabilidad","Seguros, contingencias y huella."],["Período 10 · Cierre y presentación al directorio","Informe de gestión y presentación final."]],
+    final:"Cada equipo rinde cuenta de su gestión ante el directorio: resultados de los diez períodos, decisiones clave y su business case de inversión logística. La evaluación combina el desempeño en el simulador (30%), los informes de decisión (30%), el business case (20%) y la presentación final (20%)."},
   ia:{ color:"#F07C1B", foto:RAIZ+"img/prog-ia.jpg",
     titulo:"IA Aplicada a los Negocios",
     bajada:"De los problemas empresariales a las soluciones inteligentes. Diseñas, construyes y validas una solución con inteligencia artificial para tu propia organización.",
@@ -81,12 +97,13 @@ function abrir(id){
   actual = id;
   ficha.style.setProperty("--c", p.color);
   $("#ficha-cabeza").style.backgroundImage = `url('${p.foto}')`;
+  const etq = ficha.querySelector(".ficha-cabeza .etiqueta"); if(etq) etq.textContent = p.etiqueta || "Programa virtual de 8 semanas";
   $("#ficha-titulo").textContent = p.titulo;
   $("#ficha-bajada").textContent = p.bajada;
   $("#ficha-datos").innerHTML = p.datos.map(d=>`<div><b>${d[0]}</b>${d[1]}</div>`).join("");
   $("#ficha-conv").innerHTML = htmlConv(id);
   const fb = $("#ficha-bro"); if(BROCHURES && BROCHURES[id]){ fb.href = BROCHURES[id]; fb.hidden = false; } else fb.hidden = true;
-  $("#ficha-sim").innerHTML = `<h5>Valor y simulación con beca</h5>${simulacion(id)}`; activarBecaProg($("#ficha-sim"));
+  $("#ficha-sim").innerHTML = `<h5>${lanzamientoDe(id) ? "Valor del programa" : "Valor y simulación con beca"}</h5>${simulacion(id)}`; activarBecaProg($("#ficha-sim"));
   $("#ficha-dirigido").textContent = p.dirigido;
   $("#ficha-logros").innerHTML = p.logros.map(l=>`<li>${l}</li>`).join("");
   $("#ficha-semanas").innerHTML = p.semanas.map(s=>`<li><div><b>${s[0]}</b><span>${s[1]}</span></div></li>`).join("");
@@ -106,18 +123,27 @@ if(ficha) ficha.addEventListener("click",e=>{ if(e.target===ficha) cerrar(); });
 if(ficha) $("#ficha-inscribir").addEventListener("click",e=>{ e.preventDefault(); cerrar(); irAInscripcion(actual, "inscribir"); });
 
 /* ===== Valor y simulación con beca ===== */
-const PRECIOS = { diplomado:240000, master:865000, ia:165000, curso:135000 };
+const PRECIOS = { diplomado:240000, master:865000, ia:165000, curso:135000, dl:400000 };
 const TRAMOS = [20,30,50];
 const clp = n => "$" + Math.round(Number(n)||0).toLocaleString("es-CL");
 function precioDe(cod){
   if(/^m\d+-d\d+$/.test(cod) || cod==="met") return PRECIOS.diplomado;
   if(/^m\d+$/.test(cod)) return PRECIOS.master;
   if(cod==="ia") return PRECIOS.ia;
+  if(cod==="dl") return PRECIOS.dl;
   if(/^(td|op|al)$/.test(cod)) return PRECIOS.curso;
   return 0;
 }
 function simulacion(cod){
   const p = precioDe(cod); if(!p) return "";
+  const l = lanzamientoDe(cod);
+  if(l){
+    const v = Math.round(p*(100-l.pct)/100);
+    return `<div class="sim sim-lanz"><span class="lanz-sello">Precio de lanzamiento hasta el ${l.hastaTxt}</span>
+      <p class="lanz-valor"><s>${clp(p)}</s> <b>${clp(v)}</b></p>
+      <p class="lanz-cuotas">12 cuotas de ${clp(v/12)} a precio contado con Mercado Pago</p>
+      <p class="sim-nota">Descuento de ${l.pct}% para quienes se inscriban hasta el ${l.hastaTxt}. Desde el día siguiente, el valor es ${clp(p)}. No es acumulable con otros descuentos.</p></div>`;
+  }
   const filas = TRAMOS.map(t=>{ const v = Math.round(p*(100-t)/100); return `<tr><td>${t}%</td><td><b>${clp(v)}</b></td><td>12 × ${clp(v/12)}</td></tr>`; }).join("");
   return `<div class="sim"><p class="sim-lista"><span>Valor del programa</span><b>${clp(p)}</b></p>
     <table><thead><tr><th>Beca</th><th>Valor final</th><th>En cuotas</th></tr></thead><tbody>
@@ -384,9 +410,9 @@ const fmtCLP = n => "$" + Math.round(Number(n)||0).toLocaleString("es-CL");
 
 /* ===== Formulario de inscripción por pasos ===== */
 const fForm = $("#formulario"), codRes = $("#codigo-res"), fBeca = $("#f-beca");
-const SIN_BECA = /^(emp-.+|empresa|g\d+)$/;
+const SIN_BECA = { test: c => /^(emp-.+|empresa|g\d+)$/.test(c) || !!lanzamientoDe(c) }; // durante el lanzamiento no se postula a beca
 const SIN_CODIGO = /^(emp-.+|empresa|g\d+)$/;
-const CON_CONV = /^(ia|td|op|al|g\d+)$/;
+const CON_CONV = /^(ia|td|op|al|dl|g\d+)$/;
 let modoForm = "inscribir", pasoActual = 1;
 const TOTAL_PASOS = 4;
 
@@ -545,6 +571,7 @@ function actualizarPrograma(){
   const gratis = /^g\d+$/.test(prog);
   $("#modo-ayuda").textContent = modoForm==="info" ? "Te enviaremos el manual del estudiante y el brochure completo del programa, sin compromiso."
     : gratis ? "Los cursos gratuitos no tienen costo. Recibirás de inmediato la confirmación con la fecha de inicio de tu convocatoria."
+    : lanzamientoDe(prog) ? "Precio de lanzamiento: " + clp(precioDe(prog)*(100-lanzamientoDe(prog).pct)/100) + " en lugar de " + clp(precioDe(prog)) + ", para inscripciones hasta el " + lanzamientoDe(prog).hastaTxt + ". Al final te enviaremos el brochure y el enlace de pago."
     : fBeca.checked ? "Recibirás un acuse de tu solicitud de beca y, dentro de dos días hábiles, la resolución con el enlace de pago."
     : "Completa los cuatro pasos. Al final te enviaremos el brochure con el valor y el enlace de pago.";
   $("#txt-enviar").textContent = modoForm==="info" ? "Enviarme la información" : gratis ? "Inscribirme gratis" : (fBeca.checked ? "Inscribirme y postular a la beca" : "Inscribirme");
