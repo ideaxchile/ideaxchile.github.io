@@ -806,3 +806,53 @@ if(document.getElementById("ver-faq")) document.getElementById("ver-faq").addEve
   }catch(e){}
   filtrar(f, f !== "todos" && !location.hash);
 })();
+
+/* ===== Noticias: lista (noticias/), bloque de la portada y botón «Copiar enlace» de cada noticia =====
+   Lee noticias/noticias.json, que la eFacultad actualiza al publicar. */
+(()=>{
+  const lista = document.getElementById("nt-lista"), portada = document.getElementById("nt-portada");
+  document.addEventListener("click", e=>{
+    const a = e.target.closest("[data-copiar]"); if(!a) return; e.preventDefault();
+    const ok = ()=>{ const t = a.textContent; a.textContent = "Enlace copiado"; setTimeout(()=>a.textContent = t, 1800); };
+    try{ navigator.clipboard.writeText(a.dataset.copiar).then(ok, ()=>prompt("Copia el enlace:", a.dataset.copiar)); }catch(er){ prompt("Copia el enlace:", a.dataset.copiar); }
+  });
+  if(!lista && !portada) return;
+  const esc = s => String(s == null ? "" : s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;");
+  const MES = ["ene","feb","mar","abr","may","jun","jul","ago","sep","oct","nov","dic"];
+  const fecha = iso => { const d = new Date(iso); return isNaN(d) ? "" : d.getDate() + " " + MES[d.getMonth()] + " " + d.getFullYear(); };
+  const url = n => RAIZ + "noticias/" + encodeURIComponent(n.slug) + "/";
+  const extra = n => n.tipo === "investigacion" ? "Paper" : n.lectura + " min";
+  const meta = n => '<span class="nt-meta"><span>' + esc(n.autor) + '</span><span>·</span><span>' + fecha(n.fecha) + '</span><span>·</span><span>' + extra(n) + '</span></span>';
+  const tarjeta = n => '<a class="nt-tarjeta" href="' + url(n) + '"><span class="foto" style="background-image:url(\'' + url(n) + 'foto.jpg\')"></span>' +
+    '<span class="cat cat-' + esc(n.tipo) + '">' + esc(n.tipoTxt) + '</span><h3>' + esc(n.titulo) + '</h3><p>' + esc(n.bajada) + '</p>' + meta(n) + '</a>';
+  const destacada = n => '<a class="nt-destacada" href="' + url(n) + '"><span class="foto" style="background-image:url(\'' + url(n) + 'foto.jpg\')"></span><div>' +
+    '<span class="cat cat-' + esc(n.tipo) + '">' + esc(n.tipoTxt) + '</span><h2>' + esc(n.titulo) + '</h2><p>' + esc(n.bajada) + '</p>' + meta(n) +
+    '<p style="margin:22px 0 0"><span class="btn btn-noche">Leer ' + (n.tipo === "actividad" || n.tipo === "institucional" ? "la noticia" : "el artículo") + '</span></p></div></a>';
+  fetch(RAIZ + "noticias/noticias.json?t=" + Date.now()).then(r => r.ok ? r.json() : { noticias: [] }).catch(()=>({ noticias: [] })).then(d=>{
+    const todas = (d && d.noticias) || [];
+    if(portada){
+      if(!todas.length) return;
+      portada.innerHTML = todas.slice(0, 3).map(tarjeta).join("");
+      const s = document.getElementById("noticias"); if(s) s.hidden = false;
+      return;
+    }
+    let tipo = "todos", visibles = 12;
+    try{ const q = new URLSearchParams(location.search).get("t"); if(q && /^(articulo|investigacion|actividad|institucional)$/.test(q)) tipo = q; }catch(e){}
+    const mas = document.getElementById("nt-mas");
+    const pintar = ()=>{
+      const sel = todas.filter(n => tipo === "todos" || n.tipo === tipo);
+      if(!sel.length){ lista.innerHTML = '<p class="nt-vacio">' + (todas.length ? "Aún no hay publicaciones de este tipo." : "Muy pronto publicaremos aquí los artículos, investigaciones y actividades de los docentes de IDEAX.") + '</p>'; mas.hidden = true; return; }
+      let prim = null, resto = sel;
+      if(tipo === "todos"){ prim = sel.find(n => n.destacada) || sel[0]; resto = sel.filter(n => n !== prim); }
+      lista.innerHTML = (prim ? destacada(prim) : "") + (resto.length ? '<div class="nt-grilla">' + resto.slice(0, visibles).map(tarjeta).join("") + '</div>' : "");
+      mas.hidden = resto.length <= visibles;
+    };
+    document.querySelectorAll("#nt-filtros [data-t]").forEach(b=>{
+      const marcar = ()=>document.querySelectorAll("#nt-filtros [data-t]").forEach(x=>{ x.classList.toggle("activo", x.dataset.t === tipo); x.setAttribute("aria-pressed", x.dataset.t === tipo); });
+      b.addEventListener("click", ()=>{ tipo = b.dataset.t; visibles = 12; marcar(); pintar(); try{ history.replaceState(null, "", tipo === "todos" ? "./" : "?t=" + tipo); }catch(e){} });
+      marcar();
+    });
+    if(mas) mas.addEventListener("click", ()=>{ visibles += 12; pintar(); });
+    pintar();
+  });
+})();
