@@ -26,7 +26,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700;800&family=Source+Serif+4:ital,wght@0,600;0,700;1,600&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="assets/ideax.css">
+<link rel="stylesheet" href="assets/ideax.css?v=20261201">
 <script>
 /* Enlaces antiguos (www.ideax.cl/#gratuitos, #inscripcion, etc.) llevan a las páginas nuevas */
 (function(){ var m={formatos:"programas/",diplomados:"programas/?f=diplomados",masters:"programas/?f=diplomados",becas:"programas/#becas",
@@ -63,9 +63,9 @@
     </button>
     <nav class="menu" id="menu" aria-label="Principal">
       <a class="enlace activo" href="#inicio">Inicio</a>
+      <a class="enlace" href="noticias/">Noticias</a>
       <a class="enlace" href="programas/">Programas</a>
       <a class="enlace" href="programas/?f=diplomados">Diplomados</a>
-      <a class="enlace" href="programas/?f=emprendedores">Emprendedores</a>
       <a class="enlace" href="nosotros/">Nosotros</a>
       <a class="enlace" href="empresas/">Empresas</a>
       <a class="enlace" href="verificar/">Verificar certificado</a>
@@ -229,6 +229,20 @@
 
 
 
+<!-- NOTICIAS: se muestra sola cuando hay noticias publicadas (noticias/noticias.json) -->
+<section class="seccion vitrina nt-portada" id="noticias" hidden>
+  <div class="contenedor">
+    <div class="vitrina-cabeza">
+      <div>
+        <span class="ceja">Noticias</span>
+        <h2 class="titulo">Lo último de IDEAX</h2>
+      </div>
+      <a class="vitrina-ver" href="noticias/">Ver todas las noticias <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 12h15M13 6l6 6-6 6"/></svg></a>
+    </div>
+    <div class="nt-grilla" id="nt-portada"></div>
+  </div>
+</section>
+
 <!-- CONOCE IDEAX -->
 <section class="seccion vitrina" id="conoce">
   <div class="contenedor">
@@ -320,6 +334,7 @@
     <div>
       <h4>Instituto</h4>
       <ul>
+        <li><a href="noticias/">Noticias</a></li>
         <li><a href="nosotros/#metodologia">Metodología</a></li>
         <li><a href="nosotros/#historia">Nuestra Historia</a></li>
         <li><a href="nosotros/#equipo">Equipo Académico</a></li>
@@ -378,6 +393,6 @@
 
 
 
-<script src="assets/ideax.js"></script>
+<script src="assets/ideax.js?v=20261201"></script>
 </body>
 </html>
