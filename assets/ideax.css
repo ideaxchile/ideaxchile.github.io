@@ -979,3 +979,19 @@ details.dip-valor summary::after{width:22px;height:22px}
 .nt-volver{text-align:center;margin-top:40px}
 @media (max-width:700px){.nt-articulo{padding:26px 20px 50px}.nt-articulo h1{font-size:1.8rem}.nt-doc{flex-wrap:wrap}.nt-doc .btn{margin-left:0}}
 .nt-mas .btn[hidden]{display:none}
+
+/* CMIA: banner del ecosistema y recuadro en Noticias (paleta de cmia.ideax.cl) */
+@media (min-width:1100px){.banners{grid-template-columns:repeat(3,1fr)}}
+.banner-cmia{border:3px solid #E4E1D8}
+.banner-cmia .banner-barra{background:#F3F2EE;color:#1E1E1E;border-top:3px solid #7A1C35}
+.banner-cmia .banner-barra p{font-family:"Source Serif 4",Georgia,serif;font-size:1rem}
+.banner-cmia .ir{background:#1F3A63;color:#fff}
+.banner-cmia:hover .ir{background:#7A1C35}
+@media (max-width:700px){.banner-cmia img{aspect-ratio:2/1;object-fit:cover;object-position:20% 50%}}
+.nt-cmia{display:flex;align-items:center;gap:16px;background:#F3F2EE;border-left:4px solid #7A1C35;border-radius:10px;padding:14px 18px;margin:18px 0 6px;text-decoration:none;color:#1E1E1E;font-size:.95rem}
+.nt-cmia img{width:44px;height:44px;flex:none}
+.nt-cmia b{color:#1F3A63}
+.nt-cmia .ir{margin-left:auto;display:inline-flex;align-items:center;gap:8px;font-weight:700;white-space:nowrap;color:#7A1C35}
+.nt-cmia .ir svg{width:18px;height:18px;transition:transform .2s}
+.nt-cmia:hover .ir svg{transform:translateX(4px)}
+@media (max-width:700px){.nt-cmia{flex-wrap:wrap}.nt-cmia .ir{margin-left:0}}
